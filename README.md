@@ -17,3 +17,13 @@ Test: bo'sh Postgres'da (`anon`, `authenticated`, `service_role` rollari bilan) 
 - O'tkazilgan bemor `transfer_log` ga, qabul qilingani `qabul_tasdiq` ga reestr yozuvi bilan bir vaqtda tushadi.
 - Bemor shu kunda ikkala registr va barcha muassasalardan qidiriladi.
 - `baza/000_*` va `baza/001a_*` faqat sinov bazasi uchun. Amaldagi reestrda ularni ishga tushirmang.
+
+## Vaqt ishonchliligi
+
+- **Yo'ldagi bemor**: jo'natilgan bemor qabul qiladigan muassasada ismsiz ko'rinadi. "Yetib keldi" bosilganda shaxsiy ma'lumot va anamnez yangi kartaga ko'chadi, ikkala reestr yozuvi bog'lanadi.
+- **QR varaqlar** (`public/qr.html`): xona eshigidagi kod vaqt joyida yozilganini tasdiqlaydi. Kod boshqa muassasa yoki bosqichniki bo'lsa, vaqt oddiy tugma sifatida saqlanadi.
+- **Sifat hisoboti** (`tezkor_sifat`): xodim o'z muassasasini, admin viloyatini, rahbar va super_admin respublikani ko'radi. Xodimlar bo'yicha reyting ataylab yo'q.
+- **Tanlab tekshirish**: tugagan oydan har muassasada 2 ta (sifati past bo'lsa 4 ta) tasodifiy bemor. Tekshiruvchi hujjatdagi vaqtni ilovadagisini ko'rmasdan yozadi.
+- **Mas'ul**: admin tayinlaydi, xodimlarga kod beradi, oyni tasdiqlaydi. Birinchi super_admin kodi bazaga qo'lda qo'shiladi.
+
+`public/qrcode.js`: qrcode-generator 1.4.4, Kazuhiko Arase, MIT.

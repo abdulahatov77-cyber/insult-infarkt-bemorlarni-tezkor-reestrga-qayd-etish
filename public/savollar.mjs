@@ -50,6 +50,19 @@ export const BOSQICH = {
     ['korik', "Kardiolog ko'rdi", ['killip', 'grace_bali', 'birlamchi_yoki_takroriy']], ['lab', 'Laboratoriya javobi keldi', ['troponin', 'kkfmb']],
     ['tlt_vaqt', 'Trombolizis boshlandi', []], ['pci_vaqt', 'Angiografiya boshlandi', ['muolaja_turi', 'angio_natija']], OTKAZISH],
 };
+// QR nuqtalar: xona eshigidagi varaq va u tasdiqlaydigan bosqichlar
+export const NUQTA = {
+  kt: { l: 'KT / MSKT xonasi', k: ['kt_vaqti'] }, ekg: { l: 'EKG', k: ['ekg_vaqti_ts'] },
+  tromb: { l: 'Trombolizis (reanimatsiya)', k: ['trombolizis_vaqti', 'tlt_vaqt'] }, angio: { l: 'Angiografiya zali', k: ['trombektomiya_vaqti', 'pci_vaqt'] },
+};
+export const qrOqi = s => { const m = /^TQ:([a-z]+):([0-9a-f]{32})$/.exec(String(s || '').trim()); return m && NUQTA[m[1]] ? { nuqta: m[1], kod: m[2] } : null; };
+// Yo'ldagi bemor qabul qilinganda jo'natgan muassasa kartasidan ko'chadigan javoblar (bosim, puls kabi o'zgaruvchilar qayta o'lchanadi)
+export function davomYozuv(m, tur, endi = Date.now()) {
+  const d = { murojaat_yoli: 'Boshqa muassasadan', yuborgan_muassasa: m.muassasa }, s = m.d.simptom_soat;
+  for (const f of ['birlamchi_yoki_takroriy', ...(tur === m.tur ? ['insult_turi', 'infarkt_turi', 'xavf_omil', 'aha_bali'] : [])]) if (m.d[f] != null && MAYDON[tur][f]) d[f] = m.d[f];
+  if (s === 'uyqu') { if (tur === 'insult') d.simptom_soat = s; } else if (+s) d.simptom_soat = String(Math.min(999, Math.max(1, Math.round(+s + (endi - Date.parse(m.vaqt.qabul_vaqt.t)) / 36e5))));
+  return d;
+}
 export const SHAXS = {
   kt_no: { l: 'Kasallik tarixi №', tip: 'matn' }, fio: { l: 'F.I.Sh.', tip: 'matn' }, tugilgan_sana: { l: "Tug'ilgan sana", tip: 'sana' },
   jins: T('Jinsi', 'Erkak', 'Ayol'), vazn: N('Vazn', 2, 350, 'kg'), boy: N("Bo'y", 100, 230, 'sm'),
@@ -140,9 +153,9 @@ export function tekshir(m, f, x, d = {}) {
 export function ogohlar(p, k) {
   const e = p.vaqt[k], o = []; if (!e) return o;
   const t = Date.parse(e.t), at = Date.parse(e.at), q = p.vaqt.qabul_vaqt;
-  if (at - t > 12e4) o.push('Kechikib kiritilgan');
+  if (e.manba === 'oflayn') o.push('Internetsiz bosilgan'); else if (e.manba !== 'qr' && (e.manba === 'kechikib' || at - t > 12e4)) o.push('Kechikib kiritilgan');
   if (k !== 'qabul_vaqt' && q && t < Date.parse(q.t)) o.push('Kelish vaqtidan oldin');
-  if (Object.entries(p.vaqt).some(([j, x]) => j !== k && at - Date.parse(x.at) >= 0 && at - Date.parse(x.at) < 2e4)) o.push('Ketma-ket bosilgan');
+  if (['tugma', 'matn'].includes(e.manba) && Object.entries(p.vaqt).some(([j, x]) => j !== k && at - Date.parse(x.at) >= 0 && at - Date.parse(x.at) < 2e4)) o.push('Ketma-ket bosilgan');
   if (k === 'trombolizis_vaqti' && p.d.insult_turi === 'Gemorragik insult') o.push('Gemorragik insult belgilangan');
   if (k === 'trombolizis_vaqti' && !(p.vaqt.kt_vaqti && Date.parse(p.vaqt.kt_vaqti.t) <= t)) o.push("Undan oldin KT vaqti yo'q");
   if (k === 'ekg_vaqti_ts' && p.d.ekg_natija === "ST ko'tarilishi" && /NSTEMI/.test(p.d.infarkt_turi || '')) o.push('EKG natijasi va tashxis mos emas');
