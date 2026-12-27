@@ -1,0 +1,1 @@
+{"name":"tezkor-qayd","private":true,"type":"module","scripts":{"test":"node --test sinov/server.test.mjs && node sinov/ilova.mjs"},"devDependencies":{"pg":"8.16.3"}}
