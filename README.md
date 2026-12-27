@@ -1,0 +1,1 @@
+# insult-infarkt-bemorlarni-tezkor-reestrga-qayd-etish
