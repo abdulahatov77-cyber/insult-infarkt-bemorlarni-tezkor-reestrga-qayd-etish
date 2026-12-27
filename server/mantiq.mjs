@@ -49,8 +49,9 @@ export function yarat({ rpc: rpc0, token, sir, ilova, telegram }) {
   }
   async function amal(b, tg) {
     const xodim = await rpc('tezkor_xodim_ol', { p_tg: tg });
-    if (!xodim) throw new Xato("Siz ro'yxatda yo'qsiz. Botga ulanish kodini yuboring.", 403);
-    if (b.amal === 'royxat') return { xodim: { fio: xodim.fio, muassasa: xodim.muassasa }, bemorlar: await rpc('tezkor_royxat', { p_tg: tg }) };
+    if (!xodim) throw new Xato("Sizda bemor kiritish huquqi yo'q. Botga ulanish kodini yuboring yoki mas'ulga murojaat qiling.", 403);
+    if (b.amal === 'royxat') return { xodim: { fio: xodim.fio, muassasa: xodim.muassasa, mskt_bor: xodim.mskt_bor, angiografiya_bor: xodim.angiografiya_bor }, bemorlar: await rpc('tezkor_royxat', { p_tg: tg }) };
+    if (b.amal === 'malumot') return await rpc('tezkor_malumot', { p_tg: tg });
     if (!UUID.test(b.id || '')) throw new Xato("Bemor raqami noto'g'ri.");
     if (b.amal === 'och') {
       if (!BOSQICH[b.tur]) throw new Xato("Tur noto'g'ri.");
@@ -73,13 +74,14 @@ export function yarat({ rpc: rpc0, token, sir, ilova, telegram }) {
       const s = {};
       for (const [k, x] of Object.entries(b.shaxs || {})) { const e = tekshir(SHAXS[k], k, x); if (e) throw new Xato(e); s[k] = String(x).trim(); }
       const t = { ...p.shaxs, ...s }; if (s.yashash_viloyat && !HUDUD[s.yashash_viloyat] || s.yashash_tuman && !HUDUD[t.yashash_viloyat]?.includes(s.yashash_tuman)) throw new Xato("Yashash manzili noto'g'ri.");
+      if (s.shifokor_fio && !(await rpc('tezkor_malumot', { p_tg: tg })).shifokorlar.some(x => x.fio === s.shifokor_fio)) throw new Xato("Shifokorni ro'yxatdan tanlang.");
       return { bemor: await rpc('tezkor_shaxs', { p_tg: tg, p_bemor: b.id, p_shaxs: s }) };
     }
     if (b.amal === 'yop') return { bemor: await rpc('tezkor_yop', { p_tg: tg, p_bemor: b.id }) };
     if (b.amal === 'yakunla') {
       const y = yetishmaydi(p); if (y.length) throw new Xato("To'ldirilmagan: " + y.map(f => nom(p.tur, f)).join(', ') + '.');
-      const { r, xato } = qator(p, xodim); if (xato.length) throw new Xato(xato.join(' '));
-      return await rpc('tezkor_yakunla', { p_tg: tg, p_bemor: b.id, p_qator: r });
+      const { r, xato, otkazish } = qator(p, xodim); if (xato.length) throw new Xato(xato.join(' '));
+      return await rpc('tezkor_yakunla', { p_tg: tg, p_bemor: b.id, p_qator: r, p_otkazish: otkazish, p_tasdiq: b.tasdiq === true });
     }
     throw new Xato("Noma'lum amal.");
   }

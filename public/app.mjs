@@ -1,5 +1,5 @@
 import { API } from './sozlama.mjs';
-import { MAYDON, BOSQICH, SHAXS, nom, kerakmi, kutilayotgan, avtoMuolaja, yetishmaydi, tekshir, ogohlar } from './savollar.mjs';
+import { MAYDON, BOSQICH, SHAXS, nom, kerakmi, kutilayotgan, avtoMuolaja, yetishmaydi, tekshir, ogohlar, variantlar, keyingiBosqich, meyor } from './savollar.mjs';
 import { HUDUD } from './hudud.mjs';
 import { tahlil, sonlar } from './tahlil.mjs';
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -45,7 +45,7 @@ const yubor = () => ketyapti ??= (async () => {
 const qosh = (p, op, ys) => { const at = Date.now(); S.navbat.push({ op, id: p.id, tur: p.tur, yozuvlar: ys.map(y => ({ sorov: uid(), at, ...y })) }); saqla(); chiz(); yubor().then(() => { if (S.navbat.length && !S.uzildi) yubor(); }); };
 async function yangila() {
   if (S.navbat.length) { await yubor(); if (S.navbat.length) return; }
-  try { const j = await sorov({ amal: 'royxat' }); if (S.navbat.length) return; S.xodim = j.xodim; S.srv = Object.fromEntries(j.bemorlar.map(p => [p.id, p])); S.uzildi = false; S.rad = null; saqla(); }
+  try { const j = await sorov({ amal: 'royxat' }); if (S.navbat.length) return; S.xodim = j.xodim; S.srv = Object.fromEntries(j.bemorlar.map(p => [p.id, p])); S.uzildi = false; S.rad = null; saqla(); S.mal ??= await sorov({ amal: 'malumot' }).catch(() => undefined); }
   catch (e) { S.uzildi = true; if (!e.tarmoq) S.rad = e.message; }
   chiz();
 }
@@ -70,7 +70,8 @@ $('varaq').addEventListener('submit', e => { e.preventDefault(); ish.saqla?.(); 
 const xatoK = m => { const e = $('varaq').querySelector('.err'); if (e) e.textContent = m || ''; };
 const soatdan = s => { const [h, m] = s.split(':').map(Number), t = new Date(); t.setHours(h, m, 0, 0); return t > Date.now() ? t - 864e5 : +t; };
 function savol(id, f, k) {
-  const p = bemor(id), m = MAYDON[p.tur][f], eski = p.d[f], qoy = v => {
+  if (MAYDON[bemor(id).tur][f].muassasa && S.mal) return muassasaTanla(id, f, k);
+  const p = bemor(id), m = { ...MAYDON[p.tur][f], v: variantlar(p, f, S.xodim) }, eski = p.d[f], qoy = v => {
     v = String(v).trim(); let x = tekshir(m, f, v, p.d);
     if (!x && f === 'tez_yordam_kelgan_vaqt' && Date.parse(v) > Date.parse(p.vaqt.qabul_vaqt.t)) x = 'Bu vaqt kelish vaqtidan keyin.';
     if (x) return xatoK(x); qosh(p, 'yoz', [{ tur: 'natija', kalit: f, qiymat: v, manba: 'tugma' }]); k ? keyingi(id, k) : yop();
@@ -81,6 +82,13 @@ function savol(id, f, k) {
     yop, bosh: () => qoy('[]'), t: (v, b) => m.tip === 'kop' ? b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true') : qoy(v),
     saqla: () => { if (m.tip === 'kop') return qoy(JSON.stringify([...$('varaq').querySelectorAll('[aria-pressed=true]')].map(b => b.dataset.v)));
       let v = $('k').value.trim(); if (m.tip === 'raqam') v = sonlar(v.toLowerCase()).replace(',', '.'); if (m.tip === 'bosim') v = sonlar(v.toLowerCase()).replace(/^(\d{2,3})\D+(\d{2,3})$/, '$1/$2'); if (m.tip === 'vaqt') { if (!v) return xatoK('Vaqtni kiriting.'); v = new Date(soatdan(v)).toISOString(); } qoy(v); } });
+}
+function muassasaTanla(id, f, k) {
+  const p = bemor(id), t = p.d.muolaja_turi || '', a = S.mal.muassasalar.filter(m => !(/MSKT/.test(t) && !m.mskt) && !(/angiograf|KAG/.test(t) && !m.angio));
+  const qoy = v => { const x = tekshir(MAYDON[p.tur][f], f, v); if (x) return xatoK(x); qosh(p, 'yoz', [{ tur: 'natija', kalit: f, qiymat: v, manba: 'tugma' }]); k ? keyingi(id, k) : yop(); };
+  const chiq = () => { const q = $('k').value.trim().toLowerCase(), r = a.filter(m => (m.nomi + ' ' + (m.viloyat || '')).toLowerCase().includes(q)); $('mr').innerHTML = r.slice(0, 25).map(m => `<button type="button" class="b" style="text-align:left" data-a="t" data-v="${esc(m.nomi)}">${esc(m.nomi)}<br><small style="font-weight:400">${esc(m.viloyat || '')}</small></button>`).join('') + (r.length > 25 ? `<p class="mut">Yana ${r.length - 25} ta. Nomini yozib qisqartiring.</p>` : '') || "<p class=\"mut\">Mos muassasa topilmadi.</p>"; };
+  varaq(`<h2>${esc(MAYDON[p.tur][f].l)}</h2><form class="g"><input id="k" autocomplete="off" aria-label="Muassasani qidirish" placeholder="Nomi yoki viloyati"><p class="err" role="alert" style="min-height:0"></p><div id="mr" class="g" style="max-height:42vh;overflow:auto"></div><button type="button" class="b och" data-a="boshqa">Ro'yxatda yo'q, yozganimcha saqlash</button><button type="button" class="b och" data-a="yop">${k ? "Keyin to'ldiraman" : 'Yopish'}</button></form>`,
+    { yop, t: qoy, boshqa: () => qoy($('k').value.trim()), saqla: () => { const b = $('mr').querySelectorAll('.b'); b.length === 1 ? b[0].click() : xatoK("Ro'yxatdan tanlang."); } }); chiq(); $('k').oninput = chiq;
 }
 function kechik(id, k) {
   const p = bemor(id); const y = ms => { yop(); vaqtYoz(p, k, ms, 'kechikib'); };
@@ -106,11 +114,12 @@ function royxat() {
   return `<header><h1>Tezkor qayd<small>${esc(S.xodim ? S.xodim.fio + ', ' + S.xodim.muassasa : '')}</small></h1></header>${holat()}<div class="g"><button class="b katta" data-a="och" data-v="insult">Insult keldi</button><button class="b katta" data-a="och" data-v="infarkt">Infarkt keldi</button></div>
   <h2>Ochiq kartalar</h2>${l.length ? l.map(p => { const q = BOSQICH[p.tur].filter(b => p.vaqt[b[0]]).at(-1); return `<button class="bemor" data-a="kir" data-v="${esc(p.id)}"><span><b style="color:var(--ink)">${esc(p.raqam)}</b>${esc(q?.[1] || '')}, ${esc(q ? hm(p.vaqt[q[0]].t) : '')}</span><span class="t">${otgan(p)}</span></button>`; }).join('') : "<p class=\"mut\">Ochiq karta yo'q. Bemor kelganda yuqoridagi tugmani bosing.</p>"}`;
 }
+const meyorYoz = (p, k) => { const x = meyor(p, k); if (!x) return ''; return x.bajarildi ? `<span class="${x.kech ? 'og' : 'yax'}">${x.n} daqiqada, me'yor ${x.m}</span>` : x.kech ? `<span class="og">Me'yordan ${x.n - x.m} daqiqa o'tdi</span>` : `<span class="mey">Me'yor ${x.m} daqiqa, ${x.m - x.n} qoldi</span>`; };
 function karta(p) {
-  const n = BOSQICH[p.tur].find(b => !p.vaqt[b[0]]), y = yetishmaydi(p);
-  return `<header><button class="b kv" data-a="orqa" aria-label="Orqaga">‹</button><h1>${esc(p.raqam)}<small>${esc(p.tur)}, kelganiga ${otgan(p)}</small></h1></header>${holat()}${n ? `<button class="b katta" data-a="bos" data-v="${n[0]}">${esc(n[1])}</button>` : ''}
-  <h2>Bosqichlar</h2>${BOSQICH[p.tur].map(([k, l, fs]) => { const e = p.vaqt[k];
-    return `<div class="q"><b>${esc(l)}</b>${e ? `<span class="t">${hm(e.t)}</span><button class="kech" data-a="kech" data-v="${k}">Tuzatish</button>` : `<button class="kech" data-a="bos" data-v="${k}">Hozir</button><button class="kech" data-a="kech" data-v="${k}">Kechikib</button>`}<div class="n">${fs.filter(f => kerakmi(p.tur, f, p.d, p.vaqt) && (e || p.d[f] != null && f !== 'muolaja_turi')).map(f => `<button class="chip ${p.d[f] == null ? 'yoq' : ''}" data-a="savol" data-v="${f}">${esc(nom(p.tur, f))}${p.d[f] == null ? '' : ': <b>' + esc(qisqa(p.tur, f, p.d[f])) + '</b>'}</button>`).join('')}${ogohlar(p, k).map(o => `<span class="og">${esc(o)}</span>`).join('')}</div></div>`; }).join('')}
+  const n = keyingiBosqich(p, S.xodim), y = yetishmaydi(p);
+  return `<header><button class="b kv" data-a="orqa" aria-label="Orqaga">‹</button><h1>${esc(p.raqam)}<small>${esc(p.tur)}, kelganiga ${otgan(p)}</small></h1></header>${holat()}${n ? `<button class="b katta" data-a="bos" data-v="${n[0]}">${esc(n[1])}</button><p style="margin:6px 0 0">${meyorYoz(p, n[0])}</p>` : ''}
+  <h2>Bosqichlar</h2>${BOSQICH[p.tur].filter(b => p.vaqt[b[0]] || !(S.xodim?.angiografiya_bor === false && /^(pci|trombektomiya)_/.test(b[0]))).map(([k, l, fs]) => { const e = p.vaqt[k];
+    return `<div class="q"><b>${esc(l)}</b>${e ? `<span class="t">${hm(e.t)}</span><button class="kech" data-a="kech" data-v="${k}">Tuzatish</button>` : `<button class="kech" data-a="bos" data-v="${k}">Hozir</button><button class="kech" data-a="kech" data-v="${k}">Kechikib</button>`}<div class="n">${n?.[0] === k ? '' : meyorYoz(p, k)}${fs.filter(f => kerakmi(p.tur, f, p.d, p.vaqt) && (e || p.d[f] != null && f !== 'muolaja_turi')).map(f => `<button class="chip ${p.d[f] == null ? 'yoq' : ''}" data-a="savol" data-v="${f}">${esc(nom(p.tur, f))}${p.d[f] == null ? '' : ': <b>' + esc(qisqa(p.tur, f, p.d[f])) + '</b>'}</button>`).join('')}${ogohlar(p, k).map(o => `<span class="og">${esc(o)}</span>`).join('')}</div></div>`; }).join('')}
   <h2>Reestr kartasi</h2><p class="mut">${y.length ? `${y.length} ta maydon qoldi.` : "Hammasi to'ldirildi."}</p><div class="g"><button class="b" data-a="shaxs">Shaxsiy ma'lumot va yakunlash</button><button class="b och" data-a="bekor">Oxirgi yozuvimni bekor qilish</button></div>
   <h2>O'zgarishlar tarixi</h2>${p.tarix.map(t => `<p class="mut">${hm(t.at)}, ${esc(t.kim)}: ${esc(nom(p.tur, t.kalit))} ${t.tur === 'bekor' ? 'bekor qilindi' : esc(t.tur === 'vaqt' ? hm(t.t) : qisqa(p.tur, t.kalit, t.qiymat))} (${esc(t.manba)})</p>`).join('')}<button class="b xavf" data-a="yopk">Xato ochilgan kartani yopish</button>`;
 }
@@ -120,13 +129,15 @@ function shaxsForma(id) {
   varaq(`<h2>${esc(p.raqam)}: yakunlash</h2>${kl.length ? `<p class="mut">Avval shularni to'ldiring:</p><div class="n" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${kl.map(f => `<button class="chip yoq" data-a="kl" data-v="${f}">${esc(nom(p.tur, f))}</button>`).join('')}</div>` : ''}<form class="g">
   ${['kt_no', 'fio'].map(f => `<label>${SHAXS[f].l}<input id="s_${f}" autocomplete="off" value="${esc(D[f])}"></label>`).join('')}<label>${esc(SHAXS.tugilgan_sana.l)}<input id="s_tugilgan_sana" type="date" value="${esc(D.tugilgan_sana)}"></label>${sel('jins', ['Erkak', 'Ayol'], D.jins)}
   <div class="g2">${['vazn', 'boy'].map(f => `<label>${esc(SHAXS[f].l)}, ${SHAXS[f].birlik}<input id="s_${f}" inputmode="decimal" autocomplete="off" value="${esc(D[f])}"></label>`).join('')}</div>${sel('fuqarolik', ["O'zbekiston", 'Chet el'], D.fuqarolik)}<div id="uz" class="g">${sel('yashash_viloyat', Object.keys(HUDUD), D.yashash_viloyat)}${sel('yashash_tuman', HUDUD[D.yashash_viloyat] || [], D.yashash_tuman)}</div><label id="chet">Davlati<input id="s_chet_el_davlati" autocomplete="off" value="${esc(D.chet_el_davlati)}"></label>
+  ${sel('shifokor_fio', (S.mal?.shifokorlar || []).map(x => x.fio), D.shifokor_fio)}<label>${SHAXS.shifokor_tel.l}<input id="s_shifokor_tel" type="tel" autocomplete="off" placeholder="+998 90 123 45 67" value="${esc(D.shifokor_tel)}"></label>
   <p class="err" role="alert"></p><button class="b">Saqlash</button><button type="button" class="b katta" data-a="yak">Reestrga yozish</button><button type="button" class="b och" data-a="yop">Yopish</button></form>`, {
     yop, kl: async f => { if (await saq(true)) savol(id, f); }, saqla: async () => { if (await saq()) { yop(); xabar('Saqlandi'); } },
     yak: async () => { if (!await saq()) return; const q = yetishmaydi(bemor(id)); if (q.length) return xatoK("To'ldirilmagan: " + q.map(f => nom(p.tur, f)).join(', ') + '.');
-      try { await sorov({ amal: 'yakunla', id }); delete S.srv[id]; S.ekran = null; saqla(); yop(); chiz(); xabar(`${p.raqam} reestrga yozildi`); } catch (e) { xatoK(e.message); } } });
+      const yoz = async tasdiqli => { try { const j = await sorov({ amal: 'yakunla', id, tasdiq: tasdiqli }); if (j.tasdiq) return tasdiq('Tekshiring', j.tasdiq, 'Ha, yozilsin', () => yoz(true)); delete S.srv[id]; S.ekran = null; saqla(); yop(); chiz(); xabar(`${p.raqam} reestrga yozildi`); } catch (e) { $('varaq').hidden ? xabar(e.message, 1) : xatoK(e.message); } }; await yoz(false); } });
   const saq = async qisman => { const o = {}; for (const f of Object.keys(SHAXS)) { const v = $('s_' + f).value.trim(); if (v && v !== s[f]) { const x = tekshir(SHAXS[f].tip === 'hudud' ? { l: SHAXS[f].l, tip: 'matn' } : SHAXS[f], f, v.replace(',', f === 'vazn' ? '.' : ',')); if (x && !qisman) { xatoK(x); return false; } if (!x) o[f] = f === 'vazn' ? v.replace(',', '.') : v; } }
     try { await yubor(); if (S.navbat.length) throw new Error("Aloqa yo'q. Yakunlash uchun internet kerak."); if (Object.keys(o).length) S.srv[id] = (await sorov({ amal: 'shaxs', id, shaxs: o })).bemor; Object.assign(s, o); chiz(); return true; } catch (e) { xatoK(e.message); return false; } };
   const kor = () => { const c = $('s_fuqarolik').value === 'Chet el'; $('uz').hidden = c; $('uz').style.display = c ? 'none' : ''; $('chet').style.display = c ? '' : 'none'; }; kor(); $('s_fuqarolik').onchange = kor;
+  $('s_shifokor_fio').onchange = e => { $('s_shifokor_tel').value = S.mal?.shifokorlar.find(x => x.fio === e.target.value)?.tel || ''; };
   $('s_yashash_viloyat').onchange = e => { $('s_yashash_tuman').innerHTML = '<option value=""></option>' + (HUDUD[e.target.value] || []).map(x => `<option>${esc(x)}</option>`).join(''); };
 }
 $('ilova').onclick = async e => {

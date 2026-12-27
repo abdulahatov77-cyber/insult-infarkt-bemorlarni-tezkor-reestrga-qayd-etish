@@ -12,7 +12,7 @@ const umumiy = {
   qon_bosimi: { l: 'Qon bosimi', tip: 'bosim' },
   birlamchi_yoki_takroriy: T('Birlamchi yoki takroriy', 'Birlamchi', 'Takroriy'),
   aha_bali: N('Savolnoma bali', 0, 18),
-  otkazilgan_muassasa: { l: "Qaysi muassasaga o'tkazildi", tip: 'matn' },
+  otkazilgan_muassasa: { l: "Qaysi muassasaga o'tkazildi", tip: 'matn', muassasa: true },
   reperfuziya_rad_sababi: T('Reperfuziya nega qilinmadi', "Qarshi ko'rsatma bor", "Preparat yo'q", 'Angiografiya zali / jamoa mavjud emas', 'Bemor yoki qarindoshlari rad etdi', "Boshqa markazga yo'naltirildi", "Transport imkoniyati yo'q", "Vaqt oynasi o'tgan (aniqlashtirildi)", 'Boshqa sabab'),
 };
 export const MAYDON = {
@@ -26,7 +26,7 @@ export const MAYDON = {
     okklyuziya_segmenti: T('Okklyuziya segmenti', 'M1', 'M2', 'M3', 'M4', ['Aniqlanmadi', 'Okklyuziya aniqlanmadi']),
     aspects: { l: 'ASPECTS: zararlangan sohalar', tip: 'kop', bosh: "O'zgarish yo'q (10 ball)", v: ASPECTS.map(a => [a.toUpperCase(), a]) },
     xavf_omil: { l: 'Xavf omillari', tip: 'kop', v: ['Arterial gipertenziya', 'Qandli diabet', 'Yurak aritmiyasi', 'Yurak ishemik kasalligi', 'Avvalgi insult / TIA', 'Chekish', 'Spirtli ichimlik', 'Semizlik', 'Dislipidemiya', 'Irsiy moyillik (qarindoshlarda insult)', "COVID-19 o'tkazgan"].map(x => [x, x]) },
-    muolaja_turi: T('Muolaja turi', 'Medikamentoz (konservativ) davo', 'Faqat serebral angiografiya', ['Trombolizis', TLT], ['Tromboaspiratsiya', 'Serebral angiografiya + tromboaspiratsiya'], ['Tromboekstraksiya', 'Serebral angiografiya + tromboekstraksiya (mexanik trombektomiya)'], ['Aspiratsiya + ekstraksiya', 'Kombinatsiyalangan muolaja: tromboaspiratsiya + tromboekstraksiya'], ['Stentlash', 'Serebral angiografiya + stentlash'], ['Ballon (TLBAP)', 'Serebral angiografiya + transluminal ballon angioplastika (TLBAP)'], ['Gemorragik: jarrohlik', "Gemorragik insult bo'yicha jarrohlik amaliyoti"], ["O'tkazildi: MSKT uchun", OTK + ' — MSKT (tekshiruv) uchun'], ["O'tkazildi: angiografiya uchun", OTK + ' — angiografiya va endovaskulyar muolaja uchun'], ["O'tkazildi: stabillashgandan so'ng", OTK + " — stabillashgandan so'ng davolash uchun"], ["O'tkazildi: boshqa sabab", OTK + ' — boshqa sabab']),
+    muolaja_turi: T('Muolaja turi', 'Medikamentoz (konservativ) davo', 'Faqat serebral angiografiya', ['Faqat trombolizis', TLTK], ['Trombolizis + angiografiya', TLT], ['Tromboaspiratsiya', 'Serebral angiografiya + tromboaspiratsiya'], ['Tromboekstraksiya', 'Serebral angiografiya + tromboekstraksiya (mexanik trombektomiya)'], ['Aspiratsiya + ekstraksiya', 'Kombinatsiyalangan muolaja: tromboaspiratsiya + tromboekstraksiya'], ['Stentlash', 'Serebral angiografiya + stentlash'], ['Ballon (TLBAP)', 'Serebral angiografiya + transluminal ballon angioplastika (TLBAP)'], ['Gemorragik: jarrohlik', "Gemorragik insult bo'yicha jarrohlik amaliyoti"], ["O'tkazildi: MSKT uchun", OTK + ' — MSKT (tekshiruv) uchun'], ["O'tkazildi: angiografiya uchun", OTK + ' — angiografiya va endovaskulyar muolaja uchun'], ["O'tkazildi: stabillashgandan so'ng", OTK + " — stabillashgandan so'ng davolash uchun"], ["O'tkazildi: boshqa sabab", OTK + ' — boshqa sabab']),
   },
   infarkt: { ...umumiy,
     simptom_soat: N('Simptom boshlanganiga necha soat', 1, 999, 'soat'), puls: N('Puls', 20, 300),
@@ -41,23 +41,50 @@ export const MAYDON = {
   },
 };
 const KELDI = ['qabul_vaqt', 'Bemor keldi', ['murojaat_yoli', 'yuborgan_muassasa', 'tez_yordam_kelgan_vaqt', 'simptom_soat', 'qon_bosimi', 'puls']];
+const OTKAZISH = ['otkazish_vaqti', "Boshqa muassasaga jo'natildi", ['muolaja_turi', 'otkazilgan_muassasa']];
 export const BOSQICH = {
   insult: [KELDI, ['korik', "Nevrolog ko'rdi", ['nihss_qabul', 'gcs_bali', 'birlamchi_yoki_takroriy']],
     ['kt_vaqti', "KT/MSKT o'tkazildi", ['tasvir_turi', 'insult_turi', 'mskt_angiografiya', 'okklyuziya_segmenti', 'aspects']],
-    ['trombolizis_vaqti', 'Trombolizis boshlandi', []], ['trombektomiya_vaqti', 'Trombektomiya boshlandi', ['muolaja_turi']]],
+    ['trombolizis_vaqti', 'Trombolizis boshlandi', []], ['trombektomiya_vaqti', 'Angiografiya / trombektomiya boshlandi', ['muolaja_turi']], OTKAZISH],
   infarkt: [KELDI, ['ekg_vaqti_ts', "EKG o'tkazildi", ['ekg_natija', 'infarkt_turi']],
     ['korik', "Kardiolog ko'rdi", ['killip', 'grace_bali', 'birlamchi_yoki_takroriy']], ['lab', 'Laboratoriya javobi keldi', ['troponin', 'kkfmb']],
-    ['tlt_vaqt', 'Trombolizis boshlandi', []], ['pci_vaqt', 'Angiografiya boshlandi', ['muolaja_turi', 'angio_natija']]],
+    ['tlt_vaqt', 'Trombolizis boshlandi', []], ['pci_vaqt', 'Angiografiya boshlandi', ['muolaja_turi', 'angio_natija']], OTKAZISH],
 };
 export const SHAXS = {
   kt_no: { l: 'Kasallik tarixi №', tip: 'matn' }, fio: { l: 'F.I.Sh.', tip: 'matn' }, tugilgan_sana: { l: "Tug'ilgan sana", tip: 'sana' },
   jins: T('Jinsi', 'Erkak', 'Ayol'), vazn: N('Vazn', 2, 350, 'kg'), boy: N("Bo'y", 100, 230, 'sm'),
   fuqarolik: T('Fuqaroligi', "O'zbekiston", 'Chet el'), chet_el_davlati: { l: 'Davlati', tip: 'matn' },
   yashash_viloyat: { l: 'Yashash viloyati', tip: 'hudud' }, yashash_tuman: { l: 'Yashash tumani', tip: 'hudud' },
+  shifokor_fio: { l: 'Davolovchi shifokor', tip: 'matn' }, shifokor_tel: { l: 'Shifokor telefoni', tip: 'telefon' },
 };
 export const nom = (tur, k) => BOSQICH[tur].find(b => b[0] === k)?.[1] || MAYDON[tur][k]?.l || SHAXS[k]?.l || k;
 const soat = d => d.simptom_soat === 'uyqu' ? null : +d.simptom_soat || null;
 const otkaz = d => (d.muolaja_turi || '').startsWith(OTK);
+// Muolaja angiografiya zalini talab qiladimi (reestrdagi qoida bilan bir xil)
+export const angioKerak = m => !!m && !m.startsWith(OTK) && /angiograf|kag|stent|tlbap|trombektomiya|tromboekstr|tromboaspir/i.test(m);
+// Tanlov variantlari: muassasada yo'q uskuna va holatga to'g'ri kelmaydigan muolajalar ko'rsatilmaydi. x = xodim (muassasa imkoniyati)
+export function variantlar(p, f, x) {
+  const v = MAYDON[p.tur][f].v; if (!v) return v;
+  if (f === 'tasvir_turi') return v.filter(o => !(x?.mskt_bor === false && o[1] === 'MSKT'));
+  if (f !== 'muolaja_turi') return v;
+  return v.filter(o => o[1].startsWith(OTK) === !!p.vaqt.otkazish_vaqti && !(x?.angiografiya_bor === false && angioKerak(o[1])) && !(/jarrohlik/.test(o[1]) && p.d.insult_turi === 'Ishemik insult'));
+}
+// Eshikdan muolajagacha me'yorlar, daqiqa (reestrdagi klinik yordamchidan olingan)
+export const MEYOR = { insult: { kt_vaqti: 20, trombolizis_vaqti: 60, trombektomiya_vaqti: 90 }, infarkt: { ekg_vaqti_ts: 10, tlt_vaqt: 30, pci_vaqt: 90 } };
+const reperfuziya = p => p.tur === 'insult' ? p.d.insult_turi === 'Ishemik insult' : /\(STEMI\)/.test(p.d.infarkt_turi || '');
+export function meyor(p, k, endi = Date.now()) {
+  const m = MEYOR[p.tur][k]; if (!m) return null;
+  const e = p.vaqt[k], q = Date.parse(p.vaqt.qabul_vaqt.t), n = Math.floor(((e ? Date.parse(e.t) : endi) - q) / 6e4);
+  if (!e && (p.vaqt.otkazish_vaqti || !/^(kt|ekg)/.test(k) && !reperfuziya(p))) return null;
+  return n < 0 ? null : { m, n, kech: n > m, bajarildi: !!e };
+}
+// Katta tugmada chiqadigan keyingi bosqich. Qolganlari ro'yxatda "Hozir" tugmasi bilan turadi.
+export function keyingiBosqich(p, x) {
+  if (p.vaqt.otkazish_vaqti) return null;
+  const d = p.d, yoq = { kt_vaqti: x?.mskt_bor === false, trombektomiya_vaqti: x?.angiografiya_bor === false, pci_vaqt: x?.angiografiya_bor === false,
+    trombolizis_vaqti: d.insult_turi && !reperfuziya(p) || p.vaqt.trombektomiya_vaqti, tlt_vaqt: d.infarkt_turi && !reperfuziya(p) || x?.angiografiya_bor || p.vaqt.pci_vaqt, otkazish_vaqti: true };
+  return BOSQICH[p.tur].find(b => !p.vaqt[b[0]] && !yoq[b[0]]) || null;
+}
 
 // Maydon hozirgi holatda so'raladimi
 export function kerakmi(tur, f, d, v = {}) {
@@ -83,14 +110,14 @@ export function kerakmi(tur, f, d, v = {}) {
 // Trombolizisdan keyin avtomatik qo'yilgan muolaja trombektomiya/angiografiyada qayta so'raladi
 const avtoMi = d => d.muolaja_turi === TLT || d.muolaja_turi === TLTK;
 export function kutilayotgan(p, k) {
-  const v = p.vaqt; return BOSQICH[p.tur].find(b => b[0] === k)[2].filter(f => kerakmi(p.tur, f, p.d, v) && (p.d[f] == null || f === 'muolaja_turi' && avtoMi(p.d)));
+  const v = p.vaqt; return BOSQICH[p.tur].find(b => b[0] === k)[2].filter(f => kerakmi(p.tur, f, p.d, v) && (p.d[f] == null || f === 'muolaja_turi' && (avtoMi(p.d) || otkaz(p.d) !== !!v.otkazish_vaqti)));
 }
-export const avtoMuolaja = (tur, k, d) => d.muolaja_turi ? null : k === 'trombolizis_vaqti' ? TLT : k === 'tlt_vaqt' ? TLTK : null;
+export const avtoMuolaja = (tur, k, d) => d.muolaja_turi ? null : k === 'trombolizis_vaqti' || k === 'tlt_vaqt' ? TLTK : null;
 export function yetishmaydi(p) {
   const d = p.d, s = p.shaxs || {}, r = [];
-  const fs = [...new Set([...BOSQICH[p.tur].filter(b => !/tromb|tlt|pci/.test(b[0])).flatMap(b => b[2]), ...(p.tur === 'insult' ? ['tasvir_yoq_sababi'] : []), 'xavf_omil', 'aha_bali', 'muolaja_turi', ...(p.tur === 'infarkt' ? ['angio_natija'] : []), 'otkazilgan_muassasa', 'reperfuziya_rad_sababi'])];
+  const fs = [...new Set([...BOSQICH[p.tur].filter(b => !/tromb|tlt|pci|otkazish/.test(b[0])).flatMap(b => b[2]), ...(p.tur === 'insult' ? ['tasvir_yoq_sababi'] : []), 'xavf_omil', 'aha_bali', 'muolaja_turi', ...(p.tur === 'infarkt' ? ['angio_natija'] : []), 'otkazilgan_muassasa', 'reperfuziya_rad_sababi'])];
   for (const f of fs) if (kerakmi(p.tur, f, d, p.vaqt) && d[f] == null && f !== 'okklyuziya_segmenti') r.push(f);
-  for (const f of ['kt_no', 'fio', 'tugilgan_sana', 'jins', 'vazn', 'boy', 'fuqarolik']) if (!s[f]) r.push(f);
+  for (const f of ['kt_no', 'fio', 'tugilgan_sana', 'jins', 'vazn', 'boy', 'fuqarolik', 'shifokor_fio', 'shifokor_tel']) if (!s[f]) r.push(f);
   if (s.fuqarolik) for (const f of s.fuqarolik === 'Chet el' ? ['chet_el_davlati'] : ['yashash_viloyat', 'yashash_tuman']) if (!s[f]) r.push(f);
   return r;
 }
@@ -102,6 +129,7 @@ export function tekshir(m, f, x, d = {}) {
   if (m.tip === 'tanlov' && !m.v.some(o => o[1] === s)) return `${m.l}: noto'g'ri javob.`;
   if (m.tip === 'kop') { try { const a = JSON.parse(s); if (!Array.isArray(a) || a.some(y => !m.v.some(o => o[1] === y)) || !a.length && !m.bosh) return `${m.l}: kamida bittasini tanlang.`; } catch { return `${m.l}: noto'g'ri javob.`; } }
   if (m.tip === 'bosim') { const [, a, b] = s.match(/^(\d{2,3})\/(\d{2,3})$/) || []; if (!(a >= 50 && a <= 300 && b >= 30 && b <= 200 && +b < +a)) return "Qon bosimi noto'g'ri. Masalan: 160/90."; }
+  if (m.tip === 'telefon' && (!/^[+\d ()\-]+$/.test(s) || s.replace(/\D/g, '').length < 7)) return `${m.l}: kamida 7 ta raqam yozing.`;
   if (m.tip === 'matn' && s.length < 2 && f !== 'kt_no' || !s) return `${m.l} kiritilmagan.`;
   if (f === 'fio' && (!/^[\p{L}'ʻʼ‘’`.\- ]+$/u.test(s) || !/\s/.test(s))) return 'F.I.Sh. ni to\'liq, faqat harflar bilan yozing.';
   if (m.tip === 'sana') { const t = Date.parse(s + 'T00:00:00Z'); if (!/^\d{4}-\d\d-\d\d$/.test(s) || !(t > Date.now() - 125 * 31557600000 && t < Date.now() - 31557600000)) return `${m.l} noto'g'ri.`; }
@@ -128,7 +156,14 @@ export function qator(p, xodim) {
   const M = MAYDON[p.tur];
   if (d.tez_yordam_kelgan_vaqt && d.murojaat_yoli === 'Tez tibbiy yordam bilan' && Date.parse(d.tez_yordam_kelgan_vaqt) > Date.parse(q.t)) xato.push('Tez yordam vaqti kelish vaqtidan keyin.');
   if (p.tur === 'insult' && /TLT/.test(d.muolaja_turi || '') && !v('trombolizis_vaqti')) xato.push('Trombolizis tanlangan, vaqti belgilanmagan.');
-  if (p.tur === 'insult' && /tromboaspir|tromboekstr/.test(d.muolaja_turi || '') && !v('trombektomiya_vaqti')) xato.push('Trombektomiya tanlangan, vaqti belgilanmagan.');
+  if (p.tur === 'insult' && angioKerak(d.muolaja_turi) && !v('trombektomiya_vaqti')) xato.push('Angiografiya tanlangan, vaqti belgilanmagan.');
+  const tl = v(p.tur === 'insult' ? 'trombolizis_vaqti' : 'tlt_vaqt'), an = v(p.tur === 'insult' ? 'trombektomiya_vaqti' : 'pci_vaqt');
+  if (!otkaz(d) && tl && !an && !/TLT|trombolit/i.test(d.muolaja_turi || '')) xato.push("Trombolizis vaqti bor, muolaja turi unga mos emas.");
+  if (!otkaz(d) && an && !angioKerak(d.muolaja_turi)) xato.push("Angiografiya vaqti bor, muolaja turi unga mos emas.");
+  if (otkaz(d) && !v('otkazish_vaqti')) xato.push("O'tkazish tanlangan, jo'natilgan vaqti belgilanmagan.");
+  if (!otkaz(d) && v('otkazish_vaqti')) xato.push("Bemor jo'natilgan, o'tkazish sababi tanlanmagan.");
+  if (xodim.mskt_bor === false && v('kt_vaqti') && d.tasvir_turi === 'MSKT') xato.push("Muassasangizda MSKT yo'q deb belgilangan. MRT bo'lsa, tekshiruv turini o'zgartiring.");
+  if (xodim.angiografiya_bor === false && (an || angioKerak(d.muolaja_turi))) xato.push("Muassasangizda angiografiya yo'q deb belgilangan.");
   if (p.tur === 'infarkt' && !otkaz(d)) {
     if (/TLT|trombolit/.test(d.muolaja_turi || '') && !v('tlt_vaqt')) xato.push('Trombolizis tanlangan, vaqti belgilanmagan.');
     if (/KAG/.test(d.muolaja_turi || '') && !v('pci_vaqt')) xato.push('Angiografiya tanlangan, vaqti belgilanmagan.');
@@ -142,7 +177,7 @@ export function qator(p, xodim) {
     simptom_vaqt: d.simptom_soat === 'uyqu' ? 'Uyquda boshlangan' : h > 24 ? (p.tur === 'insult' ? '24 soatdan ortiq' : "24 soatdan ko'p") : `${h} soat`,
     qon_bosimi: d.qon_bosimi, puls: +d.puls, birlamchi_yoki_takroriy: d.birlamchi_yoki_takroriy, aha_bali: +d.aha_bali, xavf_omil: JSON.parse(d.xavf_omil || '[]'),
     muolaja_turi: d.muolaja_turi, otkazilgan_muassasa: f('otkazilgan_muassasa'), reperfuziya_rad_sababi: f('reperfuziya_rad_sababi'),
-    shifokor_fio: xodim.fio, shifokor_tel: xodim.telefon, status: otkaz(d) ? 'otkazildi' : 'active',
+    shifokor_fio: s.shifokor_fio, shifokor_tel: s.shifokor_tel, status: otkaz(d) ? 'otkazildi' : 'active',
   };
   if (p.tur === 'insult') {
     const a = kerakmi('insult', 'aspects', d, p.vaqt) ? JSON.parse(d.aspects || '[]') : [];
@@ -151,5 +186,5 @@ export function qator(p, xodim) {
     for (const k of ASPECTS) r['aspects_' + k] = a.includes(k);
   } else Object.assign(r, { infarkt_turi: d.infarkt_turi, killip: d.killip, grace_bali: f('grace_bali') == null ? null : +d.grace_bali, ekg_natija: [d.ekg_natija], ekg_vaqti_ts: v('ekg_vaqti_ts'), troponin: d.troponin, kkfmb: d.kkfmb, tlt_vaqt: v('tlt_vaqt'), pci_vaqt: v('pci_vaqt'), angio_natija: f('angio_natija'),
     otkazish_sababi: otkaz(d) ? d.muolaja_turi.split('—')[1].trim() : null });
-  return { r, xato };
+  return { r, xato, otkazish: otkaz(d) ? v('otkazish_vaqti') : null };
 }

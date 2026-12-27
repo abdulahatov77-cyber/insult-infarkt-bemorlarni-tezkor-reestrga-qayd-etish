@@ -3,7 +3,7 @@ import { MAYDON } from './savollar.mjs';
 const NUM = { bir: 1, ikki: 2, uch: 3, "to'rt": 4, besh: 5, olti: 6, yetti: 7, sakkiz: 8, "to'qqiz": 9, "o'n": 10, yigirma: 20, "o'ttiz": 30, qirq: 40, ellik: 50, oltmish: 60, yetmish: 70, sakson: 80, "to'qson": 90, yuz: 100 };
 const CY = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', ъ: "'", ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h', ы: 'i' };
 export const sonlar = s => { const o = []; let c = null; for (const w of s.split(/\s+/)) { const v = NUM[w]; if (!v) { if (c != null) o.push(c); c = null; o.push(w); continue; } if (c == null) c = v; else if (v === 100 && c < 10) c *= 100; else if (v < 100 && c % 100 === 0 || v < 10 && c % 10 === 0) c += v; else { o.push(c); c = v; } } if (c != null) o.push(c); return o.join(' '); };
-const MAP = { insult: { kt: 'kt_vaqti', tl: 'trombolizis_vaqti', te: 'trombektomiya_vaqti', nk: 'korik' }, infarkt: { ekg: 'ekg_vaqti_ts', tl: 'tlt_vaqt', pci: 'pci_vaqt', lab: 'lab', nk: 'korik' } };
+const MAP = { insult: { kt: 'kt_vaqti', tl: 'trombolizis_vaqti', te: 'trombektomiya_vaqti', pci: 'trombektomiya_vaqti', nk: 'korik' }, infarkt: { ekg: 'ekg_vaqti_ts', tl: 'tlt_vaqt', pci: 'pci_vaqt', lab: 'lab', nk: 'korik' } };
 // tur: tanlangan bemorning turi yoki null. Natija: {xato} yoki {yangi?, bosqich?, d, yosh?}
 export function tahlil(gap, tur, endi = Date.now()) {
   let s = gap.toLowerCase().replace(/[ʻʼ‘’`´]/g, "'").replace(/[а-яёўқғҳ]/g, c => CY[c] ?? c), x; const d = {};
@@ -18,8 +18,8 @@ export function tahlil(gap, tur, endi = Date.now()) {
   ol(/\bm\s?([1-4])\b/, x => { d.mskt_angiografiya = 'Ha'; d.okklyuziya_segmenti = 'M' + x[1]; }); ol(/troponin\S*\s*(yuqori|normal)/, x => d.troponin = x[1] === 'yuqori' ? 'Yuqori' : 'Normal');
   if (/mskt/.test(s)) d.tasvir_turi = 'MSKT'; else if (/\bmrt\b/.test(s)) d.tasvir_turi = 'MRT';
   const k = [];
-  if (/\bkt\b|\bk t\b|ka ?te\b|mskt|\bmrt\b|tomogra/.test(s)) k.push('kt'); if (/\bekg\b|e ?ka ?ge|kardiogra/.test(s)) k.push('ekg'); if (/trombol|\btlt\b/.test(s)) k.push('tl'); if (/trombe[kc]/.test(s)) k.push('te');
-  if (/stent|\bpci\b|angioplas|\bkag\b/.test(s)) k.push('pci'); if (/laborator|analiz/.test(s)) k.push('lab'); if (/(nevrolog|kardiolog)\S* ko'r/.test(s)) k.push('nk');
+  if (/\bkt\b|\bk t\b|ka ?te\b|mskt|\bmrt\b|tomogra/.test(s)) k.push('kt'); if (/\bekg\b|e ?ka ?ge|kardiogra/.test(s)) k.push('ekg'); if (/trombol|\btlt\b/.test(s)) k.push('tl'); const te = /trombe[kc]/.test(s); if (te) k.push('te');
+  if (!te && /stent|\bpci\b|angioplas|\bkag\b|\bangiografiya/.test(s.replace(/mskt.angiografiya/g, ''))) k.push('pci'); if (/laborator|analiz/.test(s)) k.push('lab'); if (/(nevrolog|kardiolog)\S* ko'r/.test(s)) k.push('nk');
   const ot = /insult/.test(s.replace(/ishemi[kc] insult|gemorra\S* insult/g, '')) ? 'insult' : /infarkt/.test(s) ? 'infarkt' : null, keldi = /keldi|kelgan|kelindi|yangi|keltir/.test(s);
   let yosh = 0, m, aniq = false;
   if (/yarim soat (oldin|avval)/.test(s)) { yosh = 18e5; aniq = true; }
