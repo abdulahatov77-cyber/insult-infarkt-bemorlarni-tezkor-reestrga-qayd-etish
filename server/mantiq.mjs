@@ -38,6 +38,9 @@ export function yarat({ rpc: rpc0, token, sir, ilova, telegram }) {
   const javob = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...kors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   const tugma = t => ({ inline_keyboard: [[{ text: t, web_app: { url: ilova } }]] });
 
+  // Telegram sekundiga taxminan 30 ta xabar qabul qiladi
+  const tarqat = async (kim, text) => { for (let i = 0; i < kim.length; i += 25) { if (i) await new Promise(r => setTimeout(r, 1100)); await Promise.allSettled(kim.slice(i, i + 25).map(id => telegram('sendMessage', { chat_id: id, text, reply_markup: tugma('Ochish') }))); } };
+
   async function bot(u) {
     const m = u.message; if (!m || m.chat?.type !== 'private') return;
     const kod = (m.text || '').replace(/^\/start\s*/, '').trim().toUpperCase();
@@ -55,7 +58,8 @@ export function yarat({ rpc: rpc0, token, sir, ilova, telegram }) {
       const oy = () => { if (!/^20\d\d-(0[1-9]|1[0-2])-01$/.test(b.oy || '')) throw new Xato("Oy noto'g'ri."); return b.oy; }, mu = () => String(b.muassasa || '').slice(0, 300), izoh = () => String(b.izoh || '').trim().slice(0, 500) || null;
       const pr = () => { if (!UUID.test(b.profil || '')) throw new Xato("Xodim noto'g'ri."); return b.profil; };
       switch (b.amal) {
-        case 'royxat': return { xodim: { fio: doira.fio, muassasa: doira.muassasa, daraja: doira.daraja, masul: doira.masul, boshqaradi: doira.boshqaradi, yozadi: doira.yozadi, mskt_bor: xodim?.mskt_bor, angiografiya_bor: xodim?.angiografiya_bor }, bemorlar: xodim ? await rpc('tezkor_royxat', { p_tg: tg }) : [], yolda: xodim ? await rpc('tezkor_yolda', { p_tg: tg }) : [] };
+        case 'royxat': return { xodim: { fio: doira.fio, muassasa: doira.muassasa, daraja: doira.daraja, masul: doira.masul, boshqaradi: doira.boshqaradi, yozadi: doira.yozadi, mskt_bor: xodim?.mskt_bor, angiografiya_bor: xodim?.angiografiya_bor, xabar: xodim?.xabar }, bemorlar: xodim ? await rpc('tezkor_royxat', { p_tg: tg }) : [], yolda: xodim ? await rpc('tezkor_yolda', { p_tg: tg }) : [] };
+        case 'xabar': return await rpc('tezkor_xabar_qoy', { p_tg: tg, p_yoq: b.yoq === true });
         case 'sifat': return { sifat: await rpc('tezkor_sifat', { p_tg: tg, p_oy: oy() }) };
         case 'oy_tasdiq': return await rpc('tezkor_oy_tasdiq', { p_tg: tg, p_oy: oy(), p_izoh: izoh() });
         case 'nazorat': return { royxat: await rpc('tezkor_nazorat_royxat', { p_tg: tg, p_oy: oy() }) };
@@ -80,8 +84,7 @@ export function yarat({ rpc: rpc0, token, sir, ilova, telegram }) {
       const p = await rpc('tezkor_och', { p_tg: tg, p_id: b.id, p_tur: b.tur, p_yozuvlar: ys, p_manba: UUID.test(b.manba_id || '') ? b.manba_id : null });
       if (p.yangi) {
         const v = soat(p.vaqt.qabul_vaqt.t);
-        const kim = await rpc('tezkor_hamkasblar', { p_tg: tg });
-        await Promise.allSettled(kim.map(id => telegram('sendMessage', { chat_id: id, text: `${p.raqam}: ${b.tur}, ${v} da keldi.`, reply_markup: tugma('Ochish') })));
+        await tarqat(await rpc('tezkor_hamkasblar', { p_tg: tg }), `${p.raqam}: ${b.tur}, ${v} da keldi.`);
       }
       return { bemor: p };
     }
@@ -91,7 +94,7 @@ export function yarat({ rpc: rpc0, token, sir, ilova, telegram }) {
     if (b.amal === 'yoz') {
       const d = { ...p.d }, y = await rpc('tezkor_yoz', { p_tg: tg, p_bemor: b.id, p_yozuvlar: (b.yozuvlar || []).slice(0, 20).map(e => yozuv(p.tur, e, d)) }), ga = q => q.vaqt.otkazish_vaqti ? q.d.otkazilgan_muassasa : null;
       // Bemor jo'natilganda qabul qiladigan shifoxonaga ismsiz xabar boradi
-      if (ga(y) && ga(y) !== ga(p)) for (const id of await rpc('tezkor_qabulchilar', { p_tg: tg, p_bemor: b.id })) await telegram('sendMessage', { chat_id: id, text: `Yo'lda: ${y.tur}, ${y.raqam}. ${xodim.muassasa} ${soat(y.vaqt.otkazish_vaqti.t)} da jo'natdi.${y.d.nihss_qabul != null ? ` NIHSS ${y.d.nihss_qabul}.` : ''}`, reply_markup: tugma('Ochish') }).catch(() => {});
+      if (ga(y) && ga(y) !== ga(p)) await tarqat(await rpc('tezkor_qabulchilar', { p_tg: tg, p_bemor: b.id }), `Yo'lda: ${y.tur}, ${y.raqam}. ${xodim.muassasa} ${soat(y.vaqt.otkazish_vaqti.t)} da jo'natdi.${y.d.nihss_qabul != null ? ` NIHSS ${y.d.nihss_qabul}.` : ''}`);
       return { bemor: y };
     }
     if (b.amal === 'bekor') { if (!UUID.test(b.sorov || '')) throw new Xato("So'rov raqami noto'g'ri."); return { bemor: await rpc('tezkor_bekor', { p_tg: tg, p_bemor: b.id, p_sorov: b.sorov }) }; }

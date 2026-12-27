@@ -35,7 +35,7 @@ export function hisobot({ S, $, esc, sorov, varaq, yop, xatoK, xabar, tasdiq, hm
   function nazorat() {
     const b = bosh('Tanlab tekshirish', 'Kasallik tarixi bilan solishtirish') + oylar(); if (!H.n) return b + kutish();
     const q = H.n.filter(x => !x.natija), t = H.n.filter(x => x.natija);
-    return b + `<p class="mut">Tizim har muassasadan 2 ta bemorni o'zi tanlaydi, sifati past bo'lsa 4 ta. Vaqtlarni kasallik tarixi yoki uskuna jurnalidan yozing. Ilovadagi vaqt siz yozib bo'lgach ko'rinadi.</p><h2>Tekshirilmagan: ${q.length}</h2>`
+    return b + `<p class="mut">Tizim har muassasadan 2 ta bemorni o'zi tanlaydi, sifati past bo'lsa 4 ta. Vaqtlarni kasallik tarixi yoki uskuna jurnalidan yozing. Ilovadagi vaqt siz yozib bo'lgach ko'rinadi. O'z shifoxonangizni boshqa administrator tekshiradi.</p><h2>Tekshirilmagan: ${q.length}</h2>`
       + q.map(x => `<button class="bemor" data-a="h_tek" data-v="${x.id}"><span><b style="font-size:16px;color:var(--ink)">№${esc(x.kt_no)}, ${esc(x.tur)}</b>${esc(x.muassasa)}, ${esc(x.kun)}</span><span class="t">›</span></button>`).join('')
       + (t.length ? `<h2>Tekshirilgan: ${t.length}</h2>${t.map(x => `<button class="bemor" data-a="h_nat" data-v="${x.id}"><span><b style="font-size:16px;color:var(--ink)">№${esc(x.kt_no)}, ${esc(x.tur)}</b>${esc(x.muassasa)}</span><span class="t">${x.natija.filter(n => n.farq != null && Math.abs(n.farq) <= 5).length} / ${x.natija.length}</span></button>`).join('')}` : '');
   }

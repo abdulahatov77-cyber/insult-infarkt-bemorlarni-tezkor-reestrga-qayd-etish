@@ -7,7 +7,7 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const hm = t => new Date(t).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tashkent' });
 const uid = () => crypto.randomUUID(), xot = { ol(k, z) { try { return JSON.parse(localStorage.getItem(k)) ?? z; } catch { return z; } }, qoy(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* xotira yopiq */ } } };
 // navbat: yuborilmagan yozuvlar. Internet uzilsa ham bosilgan payt (bosh) saqlanadi.
-const S = { srv: {}, navbat: [], xodim: null, ekran: null, yolda: [], sahifa: null, uzildi: false, soat: 0 };
+const S = { srv: {}, navbat: [], xodim: null, ekran: null, yolda: [], sahifa: null, rad_yoz: [], almash: {}, uzildi: false, soat: 0 };
 let tg, kalit = 'tz';
 
 function qolla(p, op) {
@@ -15,9 +15,10 @@ function qolla(p, op) {
   for (const y of op.yozuvlar) if (y.tur === 'vaqt') p.vaqt[y.kalit] = { t: new Date(y.bosh).toISOString(), at: new Date(y.at).toISOString(), manba: y.manba }; else p.d[y.kalit] = y.qiymat;
   return p;
 }
-const bemor = id => S.navbat.filter(o => o.id === id).reduce(qolla, S.srv[id]);
+const asl = id => S.almash[id] || id;
+const bemor = i => { const id = asl(i); return S.navbat.filter(o => o.id === id).reduce(qolla, S.srv[id]); };
 const hammasi = () => [...new Set([...S.navbat.filter(o => o.op === 'och').map(o => o.id).reverse(), ...Object.keys(S.srv)])].map(bemor);
-const saqla = () => { xot.qoy(kalit + ':navbat', S.navbat); xot.qoy(kalit + ':srv', Object.values(S.srv).map(p => ({ ...p, shaxs: {}, tarix: [] }))); };
+const saqla = () => { xot.qoy(kalit + ':navbat', S.navbat); xot.qoy(kalit + ':rad', S.rad_yoz); xot.qoy(kalit + ':srv', Object.values(S.srv).map(p => ({ ...p, shaxs: {}, tarix: [] }))); };
 let xt; const xabar = (m, x) => { const e = $('xabar'); e.textContent = m; e.className = x ? 'x' : ''; e.hidden = false; clearTimeout(xt); xt = setTimeout(() => e.hidden = true, x ? 6000 : 2200); };
 
 async function sorov(b) {
@@ -33,17 +34,22 @@ const yubor = () => ketyapti ??= (async () => {
     while (S.navbat.length) {
       const o = S.navbat[0], n = Date.now();
       const ys = o.yozuvlar.map(y => ({ sorov: y.sorov, tur: y.tur, kalit: y.kalit, qiymat: y.qiymat, yosh_ms: y.tur === 'vaqt' ? Math.max(0, n - y.bosh) : undefined, qr: y.qr, manba: !['kechikib', 'avtomatik', 'qr'].includes(y.manba) && n - y.at > 6e4 ? 'oflayn' : y.manba }));
-      try { const j = await sorov({ amal: o.op, id: o.id, tur: o.tur, manba_id: o.manba_id, yozuvlar: ys }); S.srv = { [o.id]: j.bemor, ...S.srv }; S.srv[o.id] = j.bemor; S.uzildi = false; S.navbat.shift(); }
+      try { const j = await sorov({ amal: o.op, id: o.id, tur: o.tur, manba_id: o.manba_id, yozuvlar: ys }); S.uzildi = false; S.navbat.shift(); const yid = j.bemor.id;
+        // hamkasb shu bemorni oldinroq qabul qilgan: keyingi yozuvlar uning kartasiga ulanadi
+        if (yid !== o.id) { S.almash[o.id] = yid; for (const x of S.navbat) if (x.id === o.id) x.id = yid; if (S.ekran === o.id) S.ekran = yid; xabar(`Hamkasbingiz qabul qilgan: ${j.bemor.raqam}`); }
+        S.srv = { [yid]: j.bemor, ...S.srv }; S.srv[yid] = j.bemor; }
       catch (e) {
         if (e.tarmoq || e.status === 401 || e.status === 403) { S.uzildi = true; if (!e.tarmoq) xabar(e.message, 1); break; }
-        S.navbat.shift(); if (o.op === 'och') S.navbat = S.navbat.filter(x => x.id !== o.id);
-        xabar(`Saqlanmadi (${o.yozuvlar.map(y => y.tur === 'vaqt' ? nom(o.tur, y.kalit) + ' ' + hm(y.bosh) : nom(o.tur, y.kalit)).join(', ')}): ${e.message}`, 1);
+        // rad etilgan yozuvlar jim yo'qolmaydi: xodim ko'rib chiqquncha ekranda turadi
+        const raqam = bemor(o.id)?.raqam || '', q = [o, ...S.navbat.slice(1).filter(x => o.op === 'och' && x.id === o.id)]; S.navbat = S.navbat.filter(x => !q.includes(x));
+        S.rad_yoz.push({ raqam, xato: e.message, matn: q.flatMap(x => x.yozuvlar).filter(y => y.manba !== 'avtomatik').map(y => nom(o.tur, y.kalit) + ' ' + (y.tur === 'vaqt' ? hm(y.bosh) : qisqa(o.tur, y.kalit, y.qiymat))).join(', ') });
+        xabar('Yozuv saqlanmadi. Ekrandagi ogohlantirishni o\'qing.', 1);
       }
       saqla();
     }
   } finally { saqla(); chiz(); }
 })().finally(() => { ketyapti = null; });
-const qosh = (p, op, ys, q = {}) => { const at = Date.now(); S.navbat.push({ op, id: p.id, tur: p.tur, ...q, yozuvlar: ys.map(y => ({ sorov: uid(), at, ...y })) }); saqla(); chiz(); yubor().then(() => { if (S.navbat.length && !S.uzildi) yubor(); }); };
+const qosh = (p, op, ys, q = {}) => { const at = Date.now(); S.navbat.push({ op, id: asl(p.id), tur: p.tur, ...q, yozuvlar: ys.map(y => ({ sorov: uid(), at, ...y })) }); saqla(); chiz(); yubor().then(() => { if (S.navbat.length && !S.uzildi) yubor(); }); };
 async function yangila() {
   if (S.navbat.length) { await yubor(); if (S.navbat.length) return; }
   try { const j = await sorov({ amal: 'royxat' }); if (S.navbat.length) return; S.xodim = j.xodim; S.yolda = j.yolda; S.srv = Object.fromEntries(j.bemorlar.map(p => [p.id, p])); S.uzildi = false; S.rad = null; saqla(); S.mal ??= await sorov({ amal: 'malumot' }).catch(() => undefined); }
@@ -127,7 +133,8 @@ $('gap').onsubmit = e => {
 // ---- ekranlar
 const otgan = p => { const m = Math.max(0, Math.floor((Date.now() - Date.parse(p.vaqt.qabul_vaqt.t)) / 6e4)); return m < 60 ? m + ' daq' : Math.floor(m / 60) + ' soat ' + m % 60 + ' daq'; };
 const qisqa = (tur, f, v) => { const m = MAYDON[tur][f]; if (m.tip === 'kop') { const a = JSON.parse(v); return a.length ? a.map(x => m.v.find(o => o[1] === x)[0]).join(', ') : m.bosh; } if (m.tip === 'vaqt') return hm(v); return m.v?.find(o => o[1] === v)?.[0] ?? v + (m.birlik ? ' ' + m.birlik : ''); };
-const holat = () => S.rad ? `<div class="nav">${esc(S.rad)}</div>` : S.uzildi ? `<div class="nav">Aloqa yo'q. ${S.navbat.length ? S.navbat.length + ' ta yozuv telefonda saqlandi, aloqa tiklansa yuboriladi.' : "Ro'yxat yangilanmagan bo'lishi mumkin."}</div>` : '';
+const holat = () => holat1() + (S.rad_yoz.length ? `<div class="nav"><b>Saqlanmagan yozuvlar</b>${S.rad_yoz.map(r => `<p>${esc(r.raqam)}: ${esc(r.matn)}. ${esc(r.xato)}</p>`).join('')}<button class="b och" data-a="radok">Ko'rib chiqdim</button></div>` : '');
+const holat1 = () => S.rad ? `<div class="nav">${esc(S.rad)}</div>` : S.uzildi ? `<div class="nav">Aloqa yo'q. ${S.navbat.length ? S.navbat.length + ' ta yozuv telefonda saqlandi, aloqa tiklansa yuboriladi.' : "Ro'yxat yangilanmagan bo'lishi mumkin."}</div>` : '';
 const eski = p => Date.now() - Date.parse(p.vaqt.qabul_vaqt.t) > 864e5;
 const oldingi = o => { const q = Object.entries(o.vaqt).filter(([k]) => k !== 'qabul_vaqt').sort((a, b) => Date.parse(a[1].t) - Date.parse(b[1].t)).map(([k, v]) => `${nom(o.tur || 'insult', k)} ${hm(v.t)}`); const d = o.d; return [...q, d.nihss_qabul != null && `NIHSS ${d.nihss_qabul}`, d.qon_bosimi && `bosim ${d.qon_bosimi}`].filter(Boolean).join(', '); };
 function royxat() {
@@ -136,7 +143,7 @@ function royxat() {
   return `<header><h1>Tezkor qayd<small>${esc(S.xodim ? S.xodim.fio + ', ' + S.xodim.muassasa : '')}</small></h1></header>${holat()}<div class="g"><button class="b katta" data-a="och" data-v="insult">Insult keldi</button><button class="b katta" data-a="och" data-v="infarkt">Infarkt keldi</button></div>
   ${S.yolda.length ? `<h2>Yo'lda, sizga kelmoqda</h2>${S.yolda.map(m => `<div class="yol"><b>${esc(m.raqam)}, ${esc(m.tur)}</b><p class="mut">${esc(m.muassasa)}</p><p class="mut">${esc(oldingi(m))}</p><button class="b" data-a="keldi" data-v="${esc(m.id)}">Yetib keldi</button></div>`).join('')}` : ''}
   <h2>Ochiq kartalar</h2>${l.length ? l.map(p => { const q = BOSQICH[p.tur].filter(b => p.vaqt[b[0]]).at(-1); return `<button class="bemor" data-a="kir" data-v="${esc(p.id)}"><span><b style="color:var(--ink)">${esc(p.raqam)}</b>${esc(q?.[1] || '')}, ${esc(q ? hm(p.vaqt[q[0]].t) : '')}</span>${eski(p) ? '<span class="og">Yakunlanmagan</span>' : `<span class="t">${otgan(p)}</span>`}</button>`; }).join('') : "<p class=\"mut\">Ochiq karta yo'q. Bemor kelganda yuqoridagi tugmani bosing.</p>"}
-  <div class="g" style="margin-top:24px"><button class="b och" data-a="skaner">QR skaner</button><button class="b och" data-a="hisobot">Sifat hisoboti</button></div>`;
+  <div class="g" style="margin-top:24px"><button class="b och" data-a="skaner">QR skaner</button><button class="b och" data-a="hisobot">Sifat hisoboti</button><button class="b och" data-a="xabar">Telefonga xabar: ${S.xodim?.xabar === false ? "o'chirilgan" : 'yoqilgan'}</button></div>`;
 }
 const meyorYoz = (p, k) => { const x = meyor(p, k); if (!x) return ''; return x.bajarildi ? `<span class="${x.kech ? 'og' : 'yax'}">${x.n} daqiqada, me'yor ${x.m}</span>` : x.kech ? `<span class="og">Me'yordan ${x.n - x.m} daqiqa o'tdi</span>` : `<span class="mey">Me'yor ${x.m} daqiqa, ${x.m - x.n} qoldi</span>`; };
 function karta(p) {
@@ -165,11 +172,13 @@ function shaxsForma(id) {
   $('s_yashash_viloyat').onchange = e => { $('s_yashash_tuman').innerHTML = '<option value=""></option>' + (HUDUD[e.target.value] || []).map(x => `<option>${esc(x)}</option>`).join(''); };
 }
 $('ilova').onclick = async e => {
-  const b = e.target.closest('[data-a]'); if (!b) return; const v = b.dataset.v, id = S.ekran, p = bemor(id);
+  const b = e.target.closest('[data-a]'); if (!b) return; const v = b.dataset.v, id = asl(S.ekran), p = bemor(id);
   if (b.dataset.a.startsWith('h_')) return H.bos(b.dataset.a.slice(2), v);
   switch (b.dataset.a) {
     case 'och': return och(v); case 'kir': S.ekran = v; chiz(); return scrollTo(0, 0); case 'orqa': S.ekran = null; return chiz();
     case 'keldi': return qabulQil(S.yolda.find(m => m.id === v)); case 'skaner': return skaner(id); case 'hisobot': return H.och();
+    case 'radok': S.rad_yoz = []; saqla(); return chiz();
+    case 'xabar': try { S.xodim.xabar = (await sorov({ amal: 'xabar', yoq: S.xodim.xabar === false })).xabar; chiz(); xabar(S.xodim.xabar ? 'Yangi bemor haqida xabar keladi' : 'Yangi bemor haqida xabar kelmaydi'); } catch (x) { xabar(x.message, 1); } return;
     case 'bos': return vaqtYoz(p, v); case 'kech': return kechik(id, v); case 'savol': return savol(id, v); case 'shaxs': return shaxsForma(id);
     case 'yopk': return tasdiq('Kartani yopasizmi?', `${p.raqam} ro'yxatdan chiqadi va reestrga yozilmaydi.`, 'Ha, yopilsin', async () => { try { await yubor(); await sorov({ amal: 'yop', id }); delete S.srv[id]; S.ekran = null; saqla(); chiz(); } catch (x) { xabar(x.message, 1); } });
     case 'bekor': try { await yubor(); if (S.navbat.length) throw new Error("Bekor qilish uchun internet kerak."); S.srv[id] = (await sorov({ amal: 'bekor', id, sorov: uid() })).bemor; saqla(); chiz(); xabar('Bekor qilindi'); } catch (x) { xabar(x.message, 1); }
@@ -183,7 +192,7 @@ async function boshla() {
   for (let i = 0; i < 50 && !window.Telegram?.WebApp; i++) await new Promise(r => setTimeout(r, 100));
   tg = window.Telegram?.WebApp; if (!tg?.initData) { $('ilova').innerHTML = '<header><h1>Tezkor qayd</h1></header><p>Bu ilova Telegram botidan ochiladi.</p>'; return; }
   tg.ready(); tg.expand(); const mavzu = () => document.documentElement.classList.toggle('dark', tg.colorScheme === 'dark'); mavzu(); tg.onEvent('themeChanged', mavzu); tg.BackButton?.onClick(orqaga);
-  kalit = 'tz:' + (tg.initDataUnsafe?.user?.id || ''); S.navbat = xot.ol(kalit + ':navbat', []); S.srv = Object.fromEntries(xot.ol(kalit + ':srv', []).map(p => [p.id, p])); chiz();
+  kalit = 'tz:' + (tg.initDataUnsafe?.user?.id || ''); S.navbat = xot.ol(kalit + ':navbat', []); S.rad_yoz = xot.ol(kalit + ':rad', []); S.srv = Object.fromEntries(xot.ol(kalit + ':srv', []).map(p => [p.id, p])); chiz();
   await yangila(); const sp = tg.initDataUnsafe?.start_param, t = sp && hammasi().find(p => p.raqam === sp); if (t) { S.ekran = t.id; chiz(); }
   addEventListener('online', yangila); document.addEventListener('visibilitychange', () => document.hidden || yangila()); setInterval(() => document.hidden || yangila(), 10000);
 }
